@@ -1,4 +1,5 @@
 /target
 /agent-docs
 .env
+CLAUDE.md
 

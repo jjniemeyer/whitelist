@@ -5,7 +5,9 @@ use axum::{
 use uuid::Uuid;
 
 use crate::error::AppError;
-use crate::models::{ApiResponse, CreateWhitelistEntry, Pagination, PaginatedResponse, WhitelistEntry};
+use crate::models::{
+    ApiResponse, CreateWhitelistEntry, PaginatedResponse, Pagination, WhitelistEntry,
+};
 use crate::state::AppState;
 use crate::types::PhoneNumber;
 
@@ -18,11 +20,9 @@ pub async fn list(
         .validate()
         .map_err(|msg| AppError::BadRequest(msg))?;
 
-    let total: (i64,) = sqlx::query_as(
-        "SELECT COUNT(*) FROM whitelist_entries",
-    )
-    .fetch_one(&state.pool)
-    .await?;
+    let total: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM whitelist_entries")
+        .fetch_one(&state.pool)
+        .await?;
 
     let entries = sqlx::query_as::<_, WhitelistEntry>(
         "SELECT id, phone_number, name, reason, created_at, expires_at, is_permanent
@@ -82,7 +82,13 @@ pub async fn create(
     .bind(payload.expires_at)
     .bind(is_permanent)
     .fetch_one(&state.pool)
-    .await?;
+    .await
+    .map_err(|e| match &e {
+        sqlx::Error::Database(db_err) if db_err.code().as_deref() == Some("23505") => {
+            AppError::Conflict("Phone number already exists on whitelist".into())
+        }
+        _ => AppError::Database(e),
+    })?;
 
     Ok(Json(ApiResponse::success(entry)))
 }
