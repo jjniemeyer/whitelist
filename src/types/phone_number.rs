@@ -49,6 +49,12 @@ impl PhoneNumber {
     }
 }
 
+impl std::fmt::Display for PhoneNumber {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
 // sqlx Type/Encode/Decode — delegate to the inner String
 impl<DB: Database> sqlx::Type<DB> for PhoneNumber
 where
