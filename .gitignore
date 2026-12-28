@@ -1,5 +1,6 @@
 /target
 /agent-docs
 .env
+cookies.txt
 CLAUDE.md
 
