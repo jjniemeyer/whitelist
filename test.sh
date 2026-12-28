@@ -2,6 +2,14 @@
 set -euo pipefail
 
 BASE="http://localhost:4040"
+JAR=$(
+  source ./test-lib.sh
+  trap - EXIT
+  make_user test-a
+  login test-a >/dev/null
+  echo "$JARS/test-a"
+)
+curl() { command curl -b "$JAR" "$@"; }
 PASS=0
 FAIL=0
 
