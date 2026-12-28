@@ -30,8 +30,8 @@ The API listens on `http://localhost:4040`.
 | GET | `/health` | Health check |
 | GET | `/api/bookings` | List bookings (optional `?status=` filter) |
 | POST | `/api/bookings` | Submit booking request |
-| GET | `/api/bookings/:id` | Get booking |
-| PATCH | `/api/bookings/:id` | Approve or deny booking |
+| GET | `/api/bookings/{id}` | Get booking |
+| PATCH | `/api/bookings/{id}` | Approve or deny booking |
 
 ## Usage Examples
 

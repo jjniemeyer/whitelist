@@ -42,8 +42,8 @@ async fn main() {
         // Bookings API
         .route("/api/bookings", get(routes::bookings::list))
         .route("/api/bookings", post(routes::bookings::create))
-        .route("/api/bookings/:id", get(routes::bookings::get))
-        .route("/api/bookings/:id", patch(routes::bookings::update_status))
+        .route("/api/bookings/{id}", get(routes::bookings::get))
+        .route("/api/bookings/{id}", patch(routes::bookings::update_status))
         // State
         .with_state(state)
         // Middleware

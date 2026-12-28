@@ -69,7 +69,7 @@ pub async fn list(
     Ok(Json(ApiResponse::success(bookings)))
 }
 
-/// GET /api/bookings/:id - Get a single booking
+/// GET /api/bookings/{id} - Get a single booking
 pub async fn get(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
@@ -86,7 +86,7 @@ pub async fn get(
     Ok(Json(ApiResponse::success(booking)))
 }
 
-/// PATCH /api/bookings/:id - Approve or deny a booking
+/// PATCH /api/bookings/{id} - Approve or deny a booking
 pub async fn update_status(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
