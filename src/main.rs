@@ -15,6 +15,7 @@ use tower_sessions::{ExpiredDeletion, Expiry, SessionManagerLayer};
 use tower_sessions_sqlx_store::PostgresStore;
 
 mod auth;
+mod create_user;
 mod db;
 mod error;
 mod models;
@@ -44,6 +45,18 @@ async fn main() {
         .run(&pool)
         .await
         .expect("Failed to run migrations");
+
+    let args: Vec<String> = env::args().skip(1).collect();
+    if args.first().is_some_and(|arg| arg == "create-user") {
+        match create_user::run(&pool, &args[1..]).await {
+            Ok(email) => println!("Created {email}"),
+            Err(error) => {
+                eprintln!("{error}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
 
     let sessions = PostgresStore::new(pool.clone());
     sessions
