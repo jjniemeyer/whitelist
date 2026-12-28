@@ -2,118 +2,58 @@ use axum::{
     Json,
     extract::{Path, Query, State},
 };
-use uuid::Uuid;
 
+use crate::auth::CurrentUser;
+use crate::db::bookings;
 use crate::error::AppError;
 use crate::models::ApiResponse;
-use crate::models::booking::{
-    Booking, BookingListParams, BookingStatus, CreateBooking, UpdateBookingStatus,
-};
+use crate::models::booking::{Booking, BookingListParams, CreateBooking, UpdateBookingStatus};
 use crate::state::AppState;
-use crate::types::PhoneNumber;
+use crate::types::BookingId;
 
-/// POST /api/bookings - Submit a new booking request
+type ApiResult<T> = Result<Json<ApiResponse<T>>, AppError>;
+
+/// POST /api/bookings - Create a booking for the logged-in user
 pub async fn create(
     State(state): State<AppState>,
+    CurrentUser(user): CurrentUser,
     Json(input): Json<CreateBooking>,
-) -> Result<Json<ApiResponse<Booking>>, AppError> {
-    let phone = PhoneNumber::parse_north_american(&input.caller_phone)
-        .map_err(|e| AppError::BadRequest(e.to_string()))?;
-
-    if let Some(ref email) = input.caller_email
-        && !email.contains('@')
-    {
-        return Err(AppError::BadRequest("invalid email format".to_string()));
-    }
-
-    let booking = sqlx::query_as::<_, Booking>(
-        "INSERT INTO bookings (caller_name, caller_phone, caller_email, call_reason)
-         VALUES ($1, $2, $3, $4)
-         RETURNING id, caller_name, caller_phone, caller_email, call_reason, status, created_at, resolved_at",
-    )
-    .bind(&input.caller_name)
-    .bind(phone)
-    .bind(&input.caller_email)
-    .bind(&input.call_reason)
-    .fetch_one(&state.pool)
-    .await?;
-
+) -> ApiResult<Booking> {
+    let booking = bookings::create(&state.pool, user.id, &input).await?;
     Ok(Json(ApiResponse::success(booking)))
 }
 
 /// GET /api/bookings - List bookings, optionally filtered by status
 pub async fn list(
     State(state): State<AppState>,
+    CurrentUser(user): CurrentUser,
     Query(params): Query<BookingListParams>,
-) -> Result<Json<ApiResponse<Vec<Booking>>>, AppError> {
-    let bookings = match params.status {
-        Some(status) => {
-            sqlx::query_as::<_, Booking>(
-                "SELECT id, caller_name, caller_phone, caller_email, call_reason, status, created_at, resolved_at
-                 FROM bookings WHERE status = $1 ORDER BY created_at DESC",
-            )
-            .bind(status)
-            .fetch_all(&state.pool)
-            .await?
-        }
-        None => {
-            sqlx::query_as::<_, Booking>(
-                "SELECT id, caller_name, caller_phone, caller_email, call_reason, status, created_at, resolved_at
-                 FROM bookings ORDER BY created_at DESC",
-            )
-            .fetch_all(&state.pool)
-            .await?
-        }
-    };
-
-    Ok(Json(ApiResponse::success(bookings)))
+) -> ApiResult<Vec<Booking>> {
+    let list = bookings::list(&state.pool, user.id, params.status).await?;
+    Ok(Json(ApiResponse::success(list)))
 }
 
 /// GET /api/bookings/{id} - Get a single booking
 pub async fn get(
     State(state): State<AppState>,
-    Path(id): Path<Uuid>,
-) -> Result<Json<ApiResponse<Booking>>, AppError> {
-    let booking = sqlx::query_as::<_, Booking>(
-        "SELECT id, caller_name, caller_phone, caller_email, call_reason, status, created_at, resolved_at
-         FROM bookings WHERE id = $1",
-    )
-    .bind(id)
-    .fetch_optional(&state.pool)
-    .await?
-    .ok_or(AppError::NotFound)?;
-
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<BookingId>,
+) -> ApiResult<Booking> {
+    let booking = bookings::get(&state.pool, user.id, id).await?;
     Ok(Json(ApiResponse::success(booking)))
 }
 
 /// PATCH /api/bookings/{id} - Approve or deny a booking
 pub async fn update_status(
     State(state): State<AppState>,
-    Path(id): Path<Uuid>,
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<BookingId>,
     Json(input): Json<UpdateBookingStatus>,
-) -> Result<Json<ApiResponse<Booking>>, AppError> {
-    if matches!(input.status, BookingStatus::Pending) {
-        return Err(AppError::BadRequest(
-            "cannot set status to pending".to_string(),
-        ));
-    }
-
-    let updated = sqlx::query_as::<_, Booking>(
-        "UPDATE bookings SET status = $2, resolved_at = NOW()
-         WHERE id = $1 AND status = 'pending'
-         RETURNING *",
-    )
-    .bind(id)
-    .bind(input.status)
-    .fetch_optional(&state.pool)
-    .await?;
-
-    match updated {
-        Some(booking) => Ok(Json(ApiResponse::success(booking))),
-        None => {
-            // Gives a 404 if there is no such booking.
-            let _ = get(State(state), Path(id)).await?;
-            Err(AppError::BadRequest("booking already resolved".to_string()))
-        }
-    }
+) -> ApiResult<Booking> {
+    let answer = input
+        .status
+        .as_answer()
+        .ok_or_else(|| AppError::BadRequest("cannot set status to pending".to_string()))?;
+    let booking = bookings::resolve(&state.pool, user.id, id, answer).await?;
+    Ok(Json(ApiResponse::success(booking)))
 }
