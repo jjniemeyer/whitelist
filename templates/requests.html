@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Requests{% endblock %}
+{% block content %}
+<header>
+  <h1>Requests for {{ user_name }}</h1>
+  <form method="post" action="/logout"><button>Log out</button></form>
+</header>
+
+<h2>Waiting</h2>
+{% if waiting.is_empty() %}
+<p>No requests waiting.</p>
+{% endif %}
+{% for booking in waiting %}
+<article>
+  {% include "booking.html" %}
+  <div class="actions">
+    <form method="post" action="/requests/{{ booking.id }}/accept">
+      <button aria-label="Accept {{ booking.caller_name }}">Accept</button>
+    </form>
+    <form method="post" action="/requests/{{ booking.id }}/reject">
+      <button aria-label="Reject {{ booking.caller_name }}">Reject</button>
+    </form>
+  </div>
+</article>
+{% endfor %}
+
+{% if !answered.is_empty() %}
+<h2>Answered</h2>
+{% endif %}
+{% for booking in answered %}
+<article>
+  {% include "booking.html" %}
+  <p><strong>{{ booking.status.label() }}</strong></p>
+</article>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,11 @@
+<h3>{{ booking.caller_name }}</h3>
+<p>
+  <a href="tel:{{ booking.caller_phone }}">{{ booking.caller_phone }}</a>
+  {% if let Some(email) = booking.caller_email %}
+  <br><a href="mailto:{{ email }}">{{ email }}</a>
+  {% endif %}
+</p>
+{% if let Some(reason) = booking.call_reason %}
+<p>{{ reason }}</p>
+{% endif %}
+<p><small>{{ booking.created_at.format("%-d %B %Y") }}</small></p>

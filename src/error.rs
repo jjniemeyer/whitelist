@@ -24,6 +24,9 @@ pub enum AppError {
 
     #[error("login error: {0}")]
     Login(#[from] axum_login::Error<crate::auth::Backend>),
+
+    #[error("page error: {0}")]
+    Page(#[from] askama::Error),
 }
 
 impl IntoResponse for AppError {
@@ -37,7 +40,7 @@ impl IntoResponse for AppError {
             AppError::BadRequest(msg) => (StatusCode::BAD_REQUEST, msg.as_str()),
             AppError::AlreadyAnswered => (StatusCode::BAD_REQUEST, "booking already resolved"),
             AppError::Unauthorized => (StatusCode::UNAUTHORIZED, "Not logged in"),
-            AppError::Login(_) => {
+            AppError::Login(_) | AppError::Page(_) => {
                 tracing::error!("{self}");
                 (StatusCode::INTERNAL_SERVER_ERROR, "Server error")
             }

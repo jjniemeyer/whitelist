@@ -4,6 +4,7 @@ use std::net::SocketAddr;
 use axum::{
     Router,
     extract::Request,
+    response::Redirect,
     routing::{get, patch, post},
 };
 use axum_login::AuthManagerLayerBuilder;
@@ -79,7 +80,20 @@ async fn main() {
     let auth_layer =
         AuthManagerLayerBuilder::new(Backend::new(pool.clone()), session_layer).build();
 
-    // `route_layer` has to stay last: it only protects the routes above it.
+    // In both groups below, `route_layer` has to stay last: it only
+    // protects the routes above it.
+    let pages = Router::new()
+        .route("/requests", get(routes::pages::requests))
+        .route("/requests/{id}/accept", post(routes::pages::accept))
+        .route("/requests/{id}/reject", post(routes::pages::reject))
+        .route("/logout", post(routes::pages::logout))
+        .route_layer(
+            Require::<Backend>::builder()
+                // A 303. The crate's own redirect would repeat the form.
+                .unauthenticated(|_: Request| async { Redirect::to("/login") })
+                .build(),
+        );
+
     let api = Router::new()
         .route("/api/bookings", get(routes::bookings::list))
         .route("/api/bookings", post(routes::bookings::create))
@@ -92,11 +106,17 @@ async fn main() {
         );
 
     // Everything that needs to know who is logged in.
-    let with_session = Router::new().merge(api).layer(auth_layer);
+    let with_session = Router::new()
+        .route("/login", get(routes::pages::login_form))
+        .route("/login", post(routes::pages::login))
+        .merge(pages)
+        .merge(api)
+        .layer(auth_layer);
 
     // Routes added here never touch the session. The last layer runs first.
     let app = Router::new()
         .route("/health", get(routes::health::check))
+        .route("/style.css", get(routes::pages::style))
         .merge(with_session)
         .with_state(AppState { pool })
         .layer(CsrfLayer::new())
