@@ -3,7 +3,6 @@ use axum::{
     routing::{delete, get, patch, post},
 };
 use std::net::SocketAddr;
-use tower_http::cors::{Any, CorsLayer};
 use tower_http::trace::TraceLayer;
 
 mod db;
@@ -36,12 +35,6 @@ async fn main() {
 
     let state = AppState { pool };
 
-    // CORS configuration for frontend development
-    let cors = CorsLayer::new()
-        .allow_origin(Any)
-        .allow_methods(Any)
-        .allow_headers(Any);
-
     // Build router
     let app = Router::new()
         // Health check
@@ -59,7 +52,6 @@ async fn main() {
         // State
         .with_state(state)
         // Middleware
-        .layer(cors)
         .layer(TraceLayer::new_for_http());
 
     // Start server
