@@ -28,10 +28,6 @@ The API listens on `http://localhost:4040`.
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | GET | `/health` | Health check |
-| GET | `/api/whitelist` | List whitelist entries |
-| POST | `/api/whitelist` | Create whitelist entry |
-| GET | `/api/whitelist/:id` | Get whitelist entry |
-| DELETE | `/api/whitelist/:id` | Delete whitelist entry |
 | GET | `/api/bookings` | List bookings (optional `?status=` filter) |
 | POST | `/api/bookings` | Submit booking request |
 | GET | `/api/bookings/:id` | Get booking |

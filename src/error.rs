@@ -15,9 +15,6 @@ pub enum AppError {
 
     #[error("bad request: {0}")]
     BadRequest(String),
-
-    #[error("conflict: {0}")]
-    Conflict(String),
 }
 
 impl IntoResponse for AppError {
@@ -29,7 +26,6 @@ impl IntoResponse for AppError {
             }
             AppError::NotFound => (StatusCode::NOT_FOUND, "Not found"),
             AppError::BadRequest(msg) => (StatusCode::BAD_REQUEST, msg.as_str()),
-            AppError::Conflict(msg) => (StatusCode::CONFLICT, msg.as_str()),
         };
 
         let body = Json(ApiResponse::<()>::error(message));

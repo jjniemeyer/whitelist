@@ -1,6 +1,6 @@
 use axum::{
     Router,
-    routing::{delete, get, patch, post},
+    routing::{get, patch, post},
 };
 use std::net::SocketAddr;
 use tower_http::trace::TraceLayer;
@@ -39,11 +39,6 @@ async fn main() {
     let app = Router::new()
         // Health check
         .route("/health", get(routes::health::check))
-        // Whitelist API
-        .route("/api/whitelist", get(routes::whitelist::list))
-        .route("/api/whitelist", post(routes::whitelist::create))
-        .route("/api/whitelist/:id", get(routes::whitelist::get))
-        .route("/api/whitelist/:id", delete(routes::whitelist::delete))
         // Bookings API
         .route("/api/bookings", get(routes::bookings::list))
         .route("/api/bookings", post(routes::bookings::create))
