@@ -29,7 +29,7 @@ pub async fn create(
     let booking = sqlx::query_as::<_, Booking>(
         "INSERT INTO bookings (caller_name, caller_phone, caller_email, call_reason)
          VALUES ($1, $2, $3, $4)
-         RETURNING id, caller_name, caller_phone, caller_email, call_reason, status, created_at, resolved_at, whitelist_entry_id",
+         RETURNING id, caller_name, caller_phone, caller_email, call_reason, status, created_at, resolved_at",
     )
     .bind(&input.caller_name)
     .bind(phone)
@@ -49,7 +49,7 @@ pub async fn list(
     let bookings = match params.status {
         Some(status) => {
             sqlx::query_as::<_, Booking>(
-                "SELECT id, caller_name, caller_phone, caller_email, call_reason, status, created_at, resolved_at, whitelist_entry_id
+                "SELECT id, caller_name, caller_phone, caller_email, call_reason, status, created_at, resolved_at
                  FROM bookings WHERE status = $1 ORDER BY created_at DESC",
             )
             .bind(status)
@@ -58,7 +58,7 @@ pub async fn list(
         }
         None => {
             sqlx::query_as::<_, Booking>(
-                "SELECT id, caller_name, caller_phone, caller_email, call_reason, status, created_at, resolved_at, whitelist_entry_id
+                "SELECT id, caller_name, caller_phone, caller_email, call_reason, status, created_at, resolved_at
                  FROM bookings ORDER BY created_at DESC",
             )
             .fetch_all(&state.pool)
@@ -75,7 +75,7 @@ pub async fn get(
     Path(id): Path<Uuid>,
 ) -> Result<Json<ApiResponse<Booking>>, AppError> {
     let booking = sqlx::query_as::<_, Booking>(
-        "SELECT id, caller_name, caller_phone, caller_email, call_reason, status, created_at, resolved_at, whitelist_entry_id
+        "SELECT id, caller_name, caller_phone, caller_email, call_reason, status, created_at, resolved_at
          FROM bookings WHERE id = $1",
     )
     .bind(id)

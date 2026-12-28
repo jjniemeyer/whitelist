@@ -69,7 +69,7 @@ With the server running:
 ./test.sh
 ```
 
-Runs 11 tests (25 assertions) covering the full booking lifecycle, validation, and error handling.
+Runs 11 tests (24 assertions) covering the full booking lifecycle, validation, and error handling.
 
 ## Development
 

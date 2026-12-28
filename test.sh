@@ -83,7 +83,6 @@ RES=$(curl -s -X PATCH "$BASE/api/bookings/$ID2" \
 check "success" '"success":true' "$RES"
 check "status denied" '"status":"denied"' "$RES"
 check "has resolved_at" '"resolved_at"' "$RES"
-check "no whitelist_entry_id" '"whitelist_entry_id":null' "$RES"
 echo
 
 # 8. Double-resolve should fail

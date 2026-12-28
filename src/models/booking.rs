@@ -24,7 +24,6 @@ pub struct Booking {
     pub status: BookingStatus,
     pub created_at: DateTime<Utc>,
     pub resolved_at: Option<DateTime<Utc>>,
-    pub whitelist_entry_id: Option<Uuid>,
 }
 
 #[derive(Debug, Deserialize)]
