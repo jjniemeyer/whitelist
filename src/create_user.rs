@@ -22,6 +22,9 @@ pub enum CreateUserError {
     #[error(transparent)]
     Password(#[from] PasswordTooShort),
 
+    #[error("no password given: run this in a terminal, or pipe one in")]
+    NoPassword,
+
     #[error("the passwords don't match")]
     Mismatch,
 
@@ -80,7 +83,10 @@ fn read_password() -> Result<String, CreateUserError> {
     if !io::stdin().is_terminal() {
         let mut line = String::new();
         io::stdin().read_line(&mut line)?;
-        return Ok(line.trim_end_matches(['\r', '\n']).to_string());
+        let password = line.trim_end_matches(['\r', '\n']);
+        return (!password.is_empty())
+            .then(|| password.to_string())
+            .ok_or(CreateUserError::NoPassword);
     }
 
     let first = rpassword::prompt_password("Password: ")?;
