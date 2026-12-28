@@ -8,6 +8,7 @@ use axum::{
 };
 use axum_login::AuthManagerLayerBuilder;
 use axum_login::require::Require;
+use tower_http::csrf::CsrfLayer;
 use tower_http::trace::TraceLayer;
 use tower_sessions::cookie::{SameSite, time::Duration};
 use tower_sessions::{ExpiredDeletion, Expiry, SessionManagerLayer};
@@ -85,6 +86,7 @@ async fn main() {
         .route("/health", get(routes::health::check))
         .merge(with_session)
         .with_state(AppState { pool })
+        .layer(CsrfLayer::new())
         .layer(TraceLayer::new_for_http());
 
     // Start server
