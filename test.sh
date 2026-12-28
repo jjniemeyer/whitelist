@@ -2,14 +2,15 @@
 set -euo pipefail
 
 BASE="http://localhost:4040"
-JAR=$(
+JARS=$(
   source ./test-lib.sh
-  trap - EXIT
   make_user test-a
   login test-a >/dev/null
-  echo "$JARS/test-a"
+  trap - EXIT # The cookie is still needed below.
+  echo "$JARS"
 )
-curl() { command curl -b "$JAR" "$@"; }
+trap 'rm -rf "$JARS"' EXIT
+curl() { command curl -b "$JARS/test-a" "$@"; }
 PASS=0
 FAIL=0
 
