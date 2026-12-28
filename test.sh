@@ -65,7 +65,7 @@ check "success" '"success":true' "$RES"
 check "correct id" "$ID1" "$RES"
 echo
 
-# 6. Approve booking -> auto-creates whitelist entry
+# 6. Approve booking
 echo "[6] Approve booking"
 RES=$(curl -s -X PATCH "$BASE/api/bookings/$ID1" \
   -H 'Content-Type: application/json' \
@@ -73,31 +73,20 @@ RES=$(curl -s -X PATCH "$BASE/api/bookings/$ID1" \
 check "success" '"success":true' "$RES"
 check "status approved" '"status":"approved"' "$RES"
 check "has resolved_at" '"resolved_at"' "$RES"
-check "has whitelist_entry_id" '"whitelist_entry_id"' "$RES"
-WL_ID=$(echo "$RES" | jq -r '.data.whitelist_entry_id')
-check "whitelist_entry_id not null" "true" "$([ "$WL_ID" != "null" ] && echo true || echo false)"
 echo
 
-# 7. Verify whitelist entry was created
-echo "[7] Verify whitelist entry exists"
-RES=$(curl -s "$BASE/api/whitelist/$WL_ID")
-check "success" '"success":true' "$RES"
-check "name matches" '"name":"Test User"' "$RES"
-echo
-
-# 8. Deny booking
-echo "[8] Deny booking"
+# 7. Deny booking
+echo "[7] Deny booking"
 RES=$(curl -s -X PATCH "$BASE/api/bookings/$ID2" \
   -H 'Content-Type: application/json' \
   -d '{"status":"denied"}')
 check "success" '"success":true' "$RES"
 check "status denied" '"status":"denied"' "$RES"
 check "has resolved_at" '"resolved_at"' "$RES"
-check "no whitelist_entry_id" '"whitelist_entry_id":null' "$RES"
 echo
 
-# 9. Double-resolve should fail
-echo "[9] Double-resolve (should fail)"
+# 8. Double-resolve should fail
+echo "[8] Double-resolve (should fail)"
 RES=$(curl -s -X PATCH "$BASE/api/bookings/$ID1" \
   -H 'Content-Type: application/json' \
   -d '{"status":"denied"}')
@@ -105,16 +94,16 @@ check "fails" '"success":false' "$RES"
 check "already resolved msg" 'already resolved' "$RES"
 echo
 
-# 10. Bad phone number
-echo "[10] Bad phone number (should fail)"
+# 9. Bad phone number
+echo "[9] Bad phone number (should fail)"
 RES=$(curl -s -X POST "$BASE/api/bookings" \
   -H 'Content-Type: application/json' \
   -d '{"caller_name":"Bad Phone","caller_phone":"123"}')
 check "fails" '"success":false' "$RES"
 echo
 
-# 11. Bad email
-echo "[11] Bad email (should fail)"
+# 10. Bad email
+echo "[10] Bad email (should fail)"
 RES=$(curl -s -X POST "$BASE/api/bookings" \
   -H 'Content-Type: application/json' \
   -d '{"caller_name":"Bad Email","caller_phone":"555-234-5678","caller_email":"notanemail"}')
@@ -122,8 +111,8 @@ check "fails" '"success":false' "$RES"
 check "invalid email msg" 'invalid email' "$RES"
 echo
 
-# 12. Nonexistent booking
-echo "[12] Get nonexistent booking (should 404)"
+# 11. Nonexistent booking
+echo "[11] Get nonexistent booking (should 404)"
 RES=$(curl -s "$BASE/api/bookings/00000000-0000-0000-0000-000000000000")
 check "fails" '"success":false' "$RES"
 echo
