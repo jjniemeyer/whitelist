@@ -15,6 +15,12 @@ pub enum AppError {
 
     #[error("bad request: {0}")]
     BadRequest(String),
+
+    #[error("not logged in")]
+    Unauthorized,
+
+    #[error("login error: {0}")]
+    Login(#[from] axum_login::Error<crate::auth::Backend>),
 }
 
 impl IntoResponse for AppError {
@@ -26,6 +32,11 @@ impl IntoResponse for AppError {
             }
             AppError::NotFound => (StatusCode::NOT_FOUND, "Not found"),
             AppError::BadRequest(msg) => (StatusCode::BAD_REQUEST, msg.as_str()),
+            AppError::Unauthorized => (StatusCode::UNAUTHORIZED, "Not logged in"),
+            AppError::Login(_) => {
+                tracing::error!("{self}");
+                (StatusCode::INTERNAL_SERVER_ERROR, "Server error")
+            }
         };
 
         let body = Json(ApiResponse::<()>::error(message));

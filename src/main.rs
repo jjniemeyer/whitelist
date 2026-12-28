@@ -1,10 +1,19 @@
+use std::env;
+use std::net::SocketAddr;
+
 use axum::{
     Router,
+    extract::Request,
     routing::{get, patch, post},
 };
-use std::net::SocketAddr;
+use axum_login::AuthManagerLayerBuilder;
+use axum_login::require::Require;
 use tower_http::trace::TraceLayer;
+use tower_sessions::cookie::{SameSite, time::Duration};
+use tower_sessions::{ExpiredDeletion, Expiry, SessionManagerLayer};
+use tower_sessions_sqlx_store::PostgresStore;
 
+mod auth;
 mod db;
 mod error;
 mod models;
@@ -12,6 +21,8 @@ mod routes;
 mod state;
 mod types;
 
+use auth::Backend;
+use error::AppError;
 use state::AppState;
 
 #[tokio::main]
@@ -33,20 +44,47 @@ async fn main() {
         .await
         .expect("Failed to run migrations");
 
-    let state = AppState { pool };
+    let sessions = PostgresStore::new(pool.clone());
+    sessions
+        .migrate()
+        .await
+        .expect("Failed to create the session table");
+    sessions
+        .delete_expired()
+        .await
+        .expect("Failed to delete expired sessions");
 
-    // Build router
-    let app = Router::new()
-        // Health check
-        .route("/health", get(routes::health::check))
-        // Bookings API
+    // Secure unless told otherwise, so forgetting the setting is safe.
+    let insecure = env::var("INSECURE_COOKIES").is_ok_and(|v| v == "1");
+    let session_layer = SessionManagerLayer::new(sessions)
+        .with_secure(!insecure)
+        .with_same_site(SameSite::Lax)
+        .with_expiry(Expiry::OnInactivity(Duration::days(30)))
+        // Without this, the 30 days count from the login.
+        .with_always_save(true);
+    let auth_layer =
+        AuthManagerLayerBuilder::new(Backend::new(pool.clone()), session_layer).build();
+
+    // `route_layer` has to stay last: it only protects the routes above it.
+    let api = Router::new()
         .route("/api/bookings", get(routes::bookings::list))
         .route("/api/bookings", post(routes::bookings::create))
         .route("/api/bookings/{id}", get(routes::bookings::get))
         .route("/api/bookings/{id}", patch(routes::bookings::update_status))
-        // State
-        .with_state(state)
-        // Middleware
+        .route_layer(
+            Require::<Backend>::builder()
+                .unauthenticated(|_: Request| async { AppError::Unauthorized })
+                .build(),
+        );
+
+    // Everything that needs to know who is logged in.
+    let with_session = Router::new().merge(api).layer(auth_layer);
+
+    // Routes added here never touch the session. The last layer runs first.
+    let app = Router::new()
+        .route("/health", get(routes::health::check))
+        .merge(with_session)
+        .with_state(AppState { pool })
         .layer(TraceLayer::new_for_http());
 
     // Start server
